@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""notices.json 형식 검사. 표준 라이브러리만 쓴다.
+"""공지 파일 형식 검사. 표준 라이브러리만 쓴다.
 
-iOS 앱과 Android 앱이 같은 파일을 읽는다. 일반 공지는 두 플랫폼 공통이고, 강제 업데이트는 플랫폼별 타입이다
-(iOS `forceUpdate`, Android `androidForceUpdate`. 각 앱은 다른 플랫폼 타입을 모르는 항목처럼 뺀다).
+공지 파일은 플랫폼별로 따로 있다: iOS 앱은 `notices.json`, Android 앱은 `notices-android.json` 만 읽는다.
+일반 공지 형식은 같고, 강제 업데이트(`"type": "forceUpdate"`)의 키만 플랫폼마다 다르다
+(iOS `forceUpdateBuildNumber`·`appStoreURL`, Android `forceUpdateVersionCode`).
 앱(냥자리 NoticeFeed, 두 플랫폼 같은 이름)은 잘못된 공지를 조용히 빼고 넘어가므로, 여기서는 앱보다 엄격하게
-모르는 키(오타)까지 오류로 잡는다. 사용법: python3 scripts/validate.py [notices.json]
+모르는 키(오타)까지 오류로 잡는다.
+사용법: python3 scripts/validate.py [파일 …]  (파일을 주지 않으면 두 파일 모두. 이름이 `-android.json` 으로 끝나면 Android 규칙)
 """
 
 from __future__ import annotations
@@ -31,12 +33,15 @@ NOTICE_KEYS = {"id", "type", "startsAt", "endsAt", "minAppVersion", "maxAppVersi
 # startsAt·endsAt·min/maxAppVersion 은 쓰지 않는다(써도 앱이 무시해 헷갈린다).
 FORCE_KEYS = {"id", "type", "forceUpdateBuildNumber", "appStoreURL", "localizations"}
 FORCE_BLOCK_KEYS = {"text", "actionTitle"}
-# Android 강제 업데이트 항목(`"type": "androidForceUpdate"`). Play 스토어 주소는 앱이 자기 패키지 이름으로 만들므로 받지 않는다.
+# Android 파일의 강제 업데이트 항목(`"type": "forceUpdate"`). Play 스토어 주소는 앱이 자기 패키지 이름으로 만들므로 받지 않는다.
 # 기간·버전 범위를 쓰지 않는 것은 iOS 와 같다. 언어 블록은 FORCE_BLOCK_KEYS 를 같이 쓴다.
 ANDROID_FORCE_KEYS = {"id", "type", "forceUpdateVersionCode", "localizations"}
 # Play Console 이 받는 versionCode 의 상한.
 PLAY_MAX_VERSION_CODE = 2_100_000_000
-TYPES = ("notice", "forceUpdate", "androidForceUpdate")
+TYPES = ("notice", "forceUpdate")
+# 플랫폼별 공지 파일. 파일 이름이 이 접미사로 끝나면 Android 규칙으로 검사한다.
+FEEDS = ("notices.json", "notices-android.json")
+ANDROID_SUFFIX = "-android.json"
 BLOCK_KEYS = {"text", "image", "imageDescription", "confirmTitle", "actionTitle"}
 # 앱의 ISO8601DateFormatter 기본 형식: 초까지, 시간대(Z 또는 +09:00) 필수, 소수 초 없음.
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$")
@@ -60,9 +65,12 @@ RELEASED_BUILD_NUMBER: int | None = None
 RELEASED_VERSION_CODE: int | None = None
 APP_STORE_PATH = re.compile(r"^/(?:[a-z]{2}/)?app/(?:[A-Za-z0-9%._~-]+/)?id([0-9]+)$")
 
+# 파일 하나를 검사하는 동안의 상태. validate_file 이 파일마다 비운다.
 errors: list[str] = []
 warnings: list[str] = []
-# 강제 업데이트 항목: (where, forceUpdateBuildNumber, App Store URL 의 앱 ID)
+# 지금 검사하는 파일이 Android 파일인지.
+android = False
+# iOS 강제 업데이트 항목: (where, forceUpdateBuildNumber, App Store URL 의 앱 ID)
 force_updates: list[tuple[str, int | None, str | None]] = []
 # Android 강제 업데이트 항목: (where, forceUpdateVersionCode)
 android_force_updates: list[tuple[str, int | None]] = []
@@ -148,7 +156,8 @@ def check_image(where: str, value: str) -> None:
 
 def check_link(where: str, value) -> None:
     """앱 규칙(냥자리 iOS Core `LinkDestination`, Android `:core:model` `LinkDestination`): `catnap-pandagom://internal-url=<완전히 인코딩한 https 주소>` 는 앱 안 브라우저,
-    https·itms-apps(host 있음)·mailto(주소 있음)는 앱 밖에서 연다. 그 밖은 앱이 팝업만 닫으므로 여기서 막는다."""
+    https·itms-apps(host 있음)·mailto(주소 있음)는 앱 밖에서 연다. 그 밖은 앱이 팝업만 닫으므로 여기서 막는다.
+    Android 에는 itms-apps 를 여는 앱이 없어(팝업만 닫힌다) Android 파일에서는 막는다."""
     if not non_empty(value):
         error(where, "비어 있지 않은 문자열이어야 합니다")
         return
@@ -165,6 +174,8 @@ def check_link(where: str, value) -> None:
     scheme = url.scheme.lower()
     if scheme == APP_SCHEME:
         error(where, f"{APP_SCHEME}:// 링크는 internal-url= 형태만 씁니다. 그 밖은 앱이 무시합니다: {value!r}")
+    elif scheme == "itms-apps" and android:
+        error(where, f"Android 에는 itms-apps 를 여는 앱이 없습니다. https 링크를 씁니다: {value!r}")
     elif scheme in ("https", "itms-apps"):
         if not url.hostname:
             error(where, f"주소에 host 가 없습니다: {value!r}")
@@ -237,7 +248,10 @@ def check_notice(index: int, notice, seen_ids: set[str]) -> None:
     if kind not in TYPES:
         error(where, f"type 은 {' 또는 '.join(TYPES)} 이어야 합니다 (없으면 notice): {kind!r}")
         return
-    allowed = {"forceUpdate": FORCE_KEYS, "androidForceUpdate": ANDROID_FORCE_KEYS}.get(kind, NOTICE_KEYS)
+    if kind == "forceUpdate":
+        allowed = ANDROID_FORCE_KEYS if android else FORCE_KEYS
+    else:
+        allowed = NOTICE_KEYS
     for key in notice.keys() - allowed:
         error(where, f"{kind} 에 쓰지 않는 키 {key!r} (쓸 수 있는 키: {', '.join(sorted(allowed))})")
 
@@ -256,10 +270,10 @@ def check_notice(index: int, notice, seen_ids: set[str]) -> None:
         error(where, "startsAt 은 endsAt 보다 앞이어야 합니다")
 
     if kind == "forceUpdate":
-        check_force_update(where, notice)
-        return
-    if kind == "androidForceUpdate":
-        check_android_force_update(where, notice)
+        if android:
+            check_android_force_update(where, notice)
+        else:
+            check_force_update(where, notice)
         return
 
     low = parse_version(f"{where}.minAppVersion", notice["minAppVersion"]) if "minAppVersion" in notice else None
@@ -351,7 +365,7 @@ def check_force_updates_against_store() -> None:
 
 
 def check_android_force_updates() -> None:
-    """Android 강제 업데이트는 많아야 1개(iOS forceUpdate 와 따로 센다). 설정돼 있으면 versionCode 가 전체 출시된 버전 이하여야 한다."""
+    """Android 파일의 강제 업데이트는 많아야 1개. 설정돼 있으면 versionCode 가 전체 출시된 버전 이하여야 한다."""
     if len(android_force_updates) > 1:
         error("notices", f"Android 강제 업데이트 항목은 하나만 둡니다 ({len(android_force_updates)}개)")
     if not android_force_updates:
@@ -365,8 +379,15 @@ def check_android_force_updates() -> None:
                   f"전체 출시된 versionCode({RELEASED_VERSION_CODE})보다 큽니다: {code}. 모든 Android 사용자가 갇힙니다")
 
 
-def main() -> int:
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "notices.json"
+def validate_file(path: Path) -> int:
+    """파일 하나를 검사해 결과를 출력한다. 문제가 있으면 1."""
+    global android
+    errors.clear()
+    warnings.clear()
+    force_updates.clear()
+    android_force_updates.clear()
+    android = path.name.endswith(ANDROID_SUFFIX)
+    platform = "Android" if android else "iOS"
     raw = path.read_bytes()
     if len(raw) > FEED_BYTE_LIMIT:
         error(path.name, f"파일이 64KB 를 넘습니다 ({len(raw)} 바이트). 앱이 받지 않습니다")
@@ -385,20 +406,30 @@ def main() -> int:
             seen_ids: set[str] = set()
             for index, notice in enumerate(feed["notices"]):
                 check_notice(index, notice, seen_ids)
-            check_force_updates_against_store()
-            check_android_force_updates()
+            if android:
+                check_android_force_updates()
+            else:
+                check_force_updates_against_store()
 
     for line in warnings:
-        print(f"WARN: {line}")
+        print(f"WARN: {path.name}: {line}")
 
     if errors:
-        print(f"FAIL: {path.name} 에 문제 {len(errors)}개", file=sys.stderr)
+        print(f"FAIL: {path.name} ({platform}) 에 문제 {len(errors)}개", file=sys.stderr)
         for line in errors:
             print(f"  - {line}", file=sys.stderr)
         return 1
     count = len(feed["notices"])
-    print(f"PASS: {path.name} (공지 {count}개)")
+    print(f"PASS: {path.name} ({platform}, 공지 {count}개)")
     return 0
+
+
+def main() -> int:
+    paths = [Path(arg) for arg in sys.argv[1:]] or [ROOT / name for name in FEEDS]
+    failed = 0
+    for path in paths:
+        failed |= validate_file(path)
+    return failed
 
 
 if __name__ == "__main__":

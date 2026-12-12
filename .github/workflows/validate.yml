@@ -14,5 +14,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: notices.json 형식 검사
+      - name: 공지 파일(notices.json·notices-android.json) 형식 검사
         run: python3 scripts/validate.py
