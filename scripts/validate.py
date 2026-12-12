@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """notices.json 형식 검사. 표준 라이브러리만 쓴다.
 
-앱(냥자리 NoticeFeed)은 잘못된 공지를 조용히 빼고 넘어가므로, 여기서는 앱보다 엄격하게
+iOS 앱과 Android 앱이 같은 파일을 읽는다. 일반 공지는 두 플랫폼 공통이고, 강제 업데이트는 플랫폼별 타입이다
+(iOS `forceUpdate`, Android `androidForceUpdate`. 각 앱은 다른 플랫폼 타입을 모르는 항목처럼 뺀다).
+앱(냥자리 NoticeFeed, 두 플랫폼 같은 이름)은 잘못된 공지를 조용히 빼고 넘어가므로, 여기서는 앱보다 엄격하게
 모르는 키(오타)까지 오류로 잡는다. 사용법: python3 scripts/validate.py [notices.json]
 """
 
@@ -19,17 +21,22 @@ ROOT = Path(__file__).resolve().parent.parent
 # 이 레포가 GitHub Pages 로 나가는 주소. 그림 주소가 이 아래면 레포 안 파일을 찾아 크기를 본다.
 SITE = "https://zopandagom.github.io/catnap-notice/"
 
-FEED_BYTE_LIMIT = 64 * 1024  # 앱 NoticeClientImpl.feedByteLimit
-IMAGE_BYTE_LIMIT = 2 * 1024 * 1024  # 앱 NoticeClientImpl.imageByteLimit
-IMAGE_MAX_PIXELS = 2048  # 앱 NoticeImage.maxPixelLength (긴 변)
+FEED_BYTE_LIMIT = 64 * 1024  # iOS NoticeClientImpl.feedByteLimit, Android FeedNoticeRepository.FEED_BYTE_LIMIT
+IMAGE_BYTE_LIMIT = 2 * 1024 * 1024  # iOS NoticeClientImpl.imageByteLimit, Android FeedNoticeRepository.IMAGE_BYTE_LIMIT
+IMAGE_MAX_PIXELS = 2048  # iOS NoticeImage.maxPixelLength, Android NoticeImage.MAX_PIXEL_LENGTH (긴 변)
 
-LANGUAGES = ["ko", "en", "ja", "zh-Hans", "zh-Hant", "fr", "es", "de", "pt-BR", "it"]  # 앱 AppLanguage
+LANGUAGES = ["ko", "en", "ja", "zh-Hans", "zh-Hant", "fr", "es", "de", "pt-BR", "it"]  # 앱 AppLanguage (두 플랫폼 같음)
 NOTICE_KEYS = {"id", "type", "startsAt", "endsAt", "minAppVersion", "maxAppVersion", "actionLink", "localizations"}
 # 강제 업데이트 항목(`"type": "forceUpdate"`). 앱은 기간·버전 범위를 보지 않고 버전이 낮으면 무조건 띄우므로
 # startsAt·endsAt·min/maxAppVersion 은 쓰지 않는다(써도 앱이 무시해 헷갈린다).
 FORCE_KEYS = {"id", "type", "forceUpdateBuildNumber", "appStoreURL", "localizations"}
 FORCE_BLOCK_KEYS = {"text", "actionTitle"}
-TYPES = ("notice", "forceUpdate")
+# Android 강제 업데이트 항목(`"type": "androidForceUpdate"`). Play 스토어 주소는 앱이 자기 패키지 이름으로 만들므로 받지 않는다.
+# 기간·버전 범위를 쓰지 않는 것은 iOS 와 같다. 언어 블록은 FORCE_BLOCK_KEYS 를 같이 쓴다.
+ANDROID_FORCE_KEYS = {"id", "type", "forceUpdateVersionCode", "localizations"}
+# Play Console 이 받는 versionCode 의 상한.
+PLAY_MAX_VERSION_CODE = 2_100_000_000
+TYPES = ("notice", "forceUpdate", "androidForceUpdate")
 BLOCK_KEYS = {"text", "image", "imageDescription", "confirmTitle", "actionTitle"}
 # 앱의 ISO8601DateFormatter 기본 형식: 초까지, 시간대(Z 또는 +09:00) 필수, 소수 초 없음.
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$")
@@ -44,12 +51,21 @@ APP_STORE_ID = ""
 # 설정하면 forceUpdateBuildNumber 가 이보다 클 수 없다(아직 나오지 않은 빌드로 모든 사용자를 가두지 않게).
 # App Store 조회(iTunes lookup)는 빌드 번호를 알려 주지 않아 손으로 적는다. None 이면(출시 전) 보지 않는다.
 RELEASED_BUILD_NUMBER: int | None = None
+# 전체(100%) 출시가 끝난 가장 높은 Android versionCode(앱 레포 `app/build.gradle.kts` 의 `versionCode`, 정수).
+# 설정하면 forceUpdateVersionCode 가 이보다 클 수 없다(아직 받을 수 없는 버전으로 사용자를 가두지 않게).
+# Play 단계적 출시 중에는 올리지 않는다: 출시 비율 밖 사용자는 Play 에서 새 버전을 받을 수 없어 강제 업데이트에 갇힌다
+# (iOS 단계적 배포는 수동 업데이트가 열려 있어 다르다). 100% 가 된 뒤에 올린다.
+# minSdk 를 올렸거나 기기 카탈로그에서 뺀 버전으로는 강제 업데이트하지 않는다(그 기기는 새 버전을 받을 수 없어 갇힌다).
+# None 이면(출시 전) 보지 않고 경고만 한다.
+RELEASED_VERSION_CODE: int | None = None
 APP_STORE_PATH = re.compile(r"^/(?:[a-z]{2}/)?app/(?:[A-Za-z0-9%._~-]+/)?id([0-9]+)$")
 
 errors: list[str] = []
 warnings: list[str] = []
 # 강제 업데이트 항목: (where, forceUpdateBuildNumber, App Store URL 의 앱 ID)
 force_updates: list[tuple[str, int | None, str | None]] = []
+# Android 강제 업데이트 항목: (where, forceUpdateVersionCode)
+android_force_updates: list[tuple[str, int | None]] = []
 
 
 def error(where: str, message: str) -> None:
@@ -131,7 +147,7 @@ def check_image(where: str, value: str) -> None:
 
 
 def check_link(where: str, value) -> None:
-    """앱 규칙(냥자리 Core `LinkDestination`): `catnap-pandagom://internal-url=<완전히 인코딩한 https 주소>` 는 앱 안 브라우저,
+    """앱 규칙(냥자리 iOS Core `LinkDestination`, Android `:core:model` `LinkDestination`): `catnap-pandagom://internal-url=<완전히 인코딩한 https 주소>` 는 앱 안 브라우저,
     https·itms-apps(host 있음)·mailto(주소 있음)는 앱 밖에서 연다. 그 밖은 앱이 팝업만 닫으므로 여기서 막는다."""
     if not non_empty(value):
         error(where, "비어 있지 않은 문자열이어야 합니다")
@@ -221,7 +237,7 @@ def check_notice(index: int, notice, seen_ids: set[str]) -> None:
     if kind not in TYPES:
         error(where, f"type 은 {' 또는 '.join(TYPES)} 이어야 합니다 (없으면 notice): {kind!r}")
         return
-    allowed = FORCE_KEYS if kind == "forceUpdate" else NOTICE_KEYS
+    allowed = {"forceUpdate": FORCE_KEYS, "androidForceUpdate": ANDROID_FORCE_KEYS}.get(kind, NOTICE_KEYS)
     for key in notice.keys() - allowed:
         error(where, f"{kind} 에 쓰지 않는 키 {key!r} (쓸 수 있는 키: {', '.join(sorted(allowed))})")
 
@@ -241,6 +257,9 @@ def check_notice(index: int, notice, seen_ids: set[str]) -> None:
 
     if kind == "forceUpdate":
         check_force_update(where, notice)
+        return
+    if kind == "androidForceUpdate":
+        check_android_force_update(where, notice)
         return
 
     low = parse_version(f"{where}.minAppVersion", notice["minAppVersion"]) if "minAppVersion" in notice else None
@@ -278,7 +297,27 @@ def check_force_update(where: str, notice) -> None:
         build = value
     app_id = check_app_store_url(f"{where}.appStoreURL", notice.get("appStoreURL"))
     force_updates.append((where, build, app_id))
+    check_force_localizations(where, notice)
 
+
+def check_android_force_update(where: str, notice) -> None:
+    code = None
+    value = notice.get("forceUpdateVersionCode")
+    if "forceUpdateVersionCode" not in notice:
+        error(where, "forceUpdateVersionCode 는 꼭 있어야 합니다")
+    elif isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        # Android 앱은 따옴표 없는 JSON 정수만 받는다("2" 같은 문자열·2.5·0 이하는 그 항목을 뺀다. 2.0 은 2 로 읽지만 여기서는 막는다).
+        error(f"{where}.forceUpdateVersionCode", f"1 이상 정수(따옴표 없이)여야 합니다: {value!r}")
+    elif value > PLAY_MAX_VERSION_CODE:
+        error(f"{where}.forceUpdateVersionCode", f"Play versionCode 상한({PLAY_MAX_VERSION_CODE})을 넘습니다: {value!r}")
+    else:
+        code = value
+    android_force_updates.append((where, code))
+    check_force_localizations(where, notice)
+
+
+def check_force_localizations(where: str, notice) -> None:
+    """강제 업데이트(두 플랫폼)의 언어 블록. 앱은 없어도 기본 문구로 띄우지만 여기서는 ko·en 과 안내 글을 요구한다."""
     blocks = notice.get("localizations")
     if not isinstance(blocks, dict) or not blocks:
         error(where, "localizations 는 언어별 블록이 든 객체여야 합니다")
@@ -311,6 +350,21 @@ def check_force_updates_against_store() -> None:
                   f"App Store 에 나온 빌드({RELEASED_BUILD_NUMBER})보다 큽니다: {build}. 모든 사용자가 갇힙니다")
 
 
+def check_android_force_updates() -> None:
+    """Android 강제 업데이트는 많아야 1개(iOS forceUpdate 와 따로 센다). 설정돼 있으면 versionCode 가 전체 출시된 버전 이하여야 한다."""
+    if len(android_force_updates) > 1:
+        error("notices", f"Android 강제 업데이트 항목은 하나만 둡니다 ({len(android_force_updates)}개)")
+    if not android_force_updates:
+        return
+    if RELEASED_VERSION_CODE is None:
+        warnings.append("출시 versionCode 미설정(RELEASED_VERSION_CODE): versionCode 상한 검사를 건너뜀 (출시 전 테스트용)")
+        return
+    for where, code in android_force_updates:
+        if code is not None and code > RELEASED_VERSION_CODE:
+            error(f"{where}.forceUpdateVersionCode",
+                  f"전체 출시된 versionCode({RELEASED_VERSION_CODE})보다 큽니다: {code}. 모든 Android 사용자가 갇힙니다")
+
+
 def main() -> int:
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "notices.json"
     raw = path.read_bytes()
@@ -332,6 +386,7 @@ def main() -> int:
             for index, notice in enumerate(feed["notices"]):
                 check_notice(index, notice, seen_ids)
             check_force_updates_against_store()
+            check_android_force_updates()
 
     for line in warnings:
         print(f"WARN: {line}")
