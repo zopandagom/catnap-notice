@@ -12,11 +12,13 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
   main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
-  nav { display: flex; gap: 12px; margin-bottom: 24px; }
+  nav { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
   nav a { color: var(--accent); text-decoration: none; font-weight: 600; }
   section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px 24px 24px; margin-bottom: 24px; }
   h1 { font-size: 1.5rem; margin: 16px 0 4px; }
   h2 { font-size: 1.05rem; margin: 24px 0 4px; }
+  h3 { font-size: 1rem; margin: 16px 0 4px; }
+  ul, ol { margin: 4px 0; padding-left: 1.4em; }
   .contact { font-size: 1.05rem; }
   a { color: var(--accent); }
 </style>
@@ -28,22 +30,39 @@
 <section id="ko" lang="ko">
 <h1>냥자리 지원</h1>
 <p class="contact">문의: <a href="mailto:zopandagom@naver.com">zopandagom@naver.com</a></p>
-<p>버그를 알려 주실 때는 기기 모델, iOS 버전, 앱 버전, 스테이지 번호를 함께 적어 주시면 빨리 확인할 수 있어요.</p>
+<p>버그를 알려 주실 때는 기기 모델, iOS·Android 버전, 앱 버전, 스테이지 번호를 함께 적어 주시면 빨리 확인할 수 있어요.</p>
 
 <h2>구매한 장이 열리지 않아요</h2>
-<p>목록 화면 오른쪽 위 톱니(설정과 정보) → "모든 장" 카드 → <b>구매 복원</b>을 눌러 주세요. 구매한 Apple 계정으로 로그인되어 있어야 해요.</p>
+<p>목록 화면 오른쪽 위 톱니(설정과 정보) → "모든 장" 카드 → <b>구매 복원</b>을 눌러 주세요. iPhone·iPad 는 구매한 Apple 계정, Android 는 구매한 Google 계정으로 로그인되어 있어야 해요.</p>
 
 <h2>가족도 쓸 수 있나요?</h2>
-<p>네. 21장부터 여는 1회 구매는 가족 공유를 지원해요. 가족 공유 그룹의 가족이 같은 방법으로 구매 복원을 하면 열려요.</p>
+<p>iPhone·iPad 에서는 네. 21장부터 여는 1회 구매는 가족 공유를 지원해요. 가족 공유 그룹의 가족이 같은 방법으로 구매 복원을 하면 열려요.</p>
+<p>Android 에서는 Google Play 가족 라이브러리가 인앱 구매를 공유하지 않아, 구매한 Google 계정에서만 열려요.</p>
 
-<h2>환불하고 싶어요</h2>
-<p>결제와 환불은 Apple 이 처리해요. <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a> 에서 요청할 수 있어요.</p>
+<h2 id="ko-refund">환불하고 싶어요</h2>
+<p>21~400장을 여는 "모든 장 열기"는 구매하는 즉시 제공되는 디지털 콘텐츠라 구매가 확정돼요. 다만 아래 경우에는 환불받을 수 있어요.</p>
+<ul>
+<li>결제했는데 21장부터 열리지 않고, <b>구매 복원</b>을 눌러도 해결되지 않는 경우</li>
+<li>같은 상품이 실수로 두 번 결제된 경우</li>
+<li>본인이 하지 않은 결제(가족 등의 무단 결제)</li>
+<li>관련 법령이 환불을 요구하는 경우</li>
+</ul>
+<h3>iPhone·iPad</h3>
+<p>App Store 의 결제와 환불은 Apple 이 처리해서, 개발자가 직접 환불해 드릴 수는 없어요. <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a> 에 Apple 계정으로 로그인해 "환불 요청"을 고르고 냥자리 구매 건을 선택해 신청해 주세요. 환불 여부는 Apple 이 정해요.</p>
+<h3>Android</h3>
+<ul>
+<li><b>구매 후 48시간 이내</b>: Google Play 의 구매 기록에서 해당 주문을 찾아 직접 환불을 요청할 수 있어요. 환불 여부는 Google 이 정해요.</li>
+<li><b>48시간 이후</b>: <a href="mailto:zopandagom@naver.com">zopandagom@naver.com</a> 으로 Google Play 주문 번호(GPA 로 시작, 구매 영수증 이메일에 있어요), 겪은 문제, 기기 모델과 Android 버전을 보내 주세요. 위 경우에 해당하면 Google Play 를 통해 환불해 드려요.</li>
+<li><b>본인이 하지 않은 결제</b>는 Google Play 고객센터에 신고해 주세요.</li>
+</ul>
+<p>환불되면 21~400장이 다시 잠겨요(iPhone·iPad 는 가족 공유로 함께 쓰던 가족의 기기에서도). 별과 진행 기록은 기기에 그대로 남아서, 다시 구매하면 이어서 플레이할 수 있어요. 냥자리는 서버가 없어 개발자가 결제 정보를 보관하지 않아요.</p>
 
 <h2>새 기기로 옮기면 기록이 남나요?</h2>
-<p>플레이 기록은 기기 안에만 저장되고 서버나 iCloud 로 동기화하지 않아요. iPhone 백업으로 새 기기를 복원하면 기록도 함께 옮겨져요. 구매는 구매 복원으로 언제든 다시 열 수 있어요.</p>
+<p>플레이 기록은 기기 안에만 저장되고 서버나 iCloud 로 동기화하지 않아요. iPhone 백업으로 새 기기를 복원하거나, Android 에서 Google 계정 백업·기기 간 데이터 이전으로 새 기기를 설정하면 기록도 함께 옮겨져요. 구매는 구매 복원으로 언제든 다시 열 수 있어요.</p>
 
 <h2>소리가 나지 않아요</h2>
-<p>무음 모드에서는 소리가 나지 않아요. 설정과 정보 화면에서 배경음악·효과음이 켜져 있는지, 음량이 0 이 아닌지 확인하고, 무음 모드에서도 듣고 싶다면 "무음 모드에서도 소리 내기"를 켜 주세요.</p>
+<p>설정과 정보 화면에서 배경음악·효과음이 켜져 있는지, 음량이 0 이 아닌지 먼저 확인해 주세요.</p>
+<p>iPhone·iPad 는 무음 모드에서 소리가 나지 않아요. 무음 모드에서도 듣고 싶다면 "무음 모드에서도 소리 내기"를 켜 주세요. Android 는 기기의 미디어 음량을 따라요. 미디어 음량이 0 이 아닌지 확인해 주세요.</p>
 
 <h2>게임 방법을 다시 보고 싶어요</h2>
 <p>설정과 정보 화면의 <b>게임 방법</b>을 누르면 튜토리얼을 다시 할 수 있어요.</p>
@@ -55,22 +74,39 @@
 <section id="en" lang="en">
 <h1>Cat Spot Support</h1>
 <p class="contact">Contact: <a href="mailto:zopandagom@naver.com">zopandagom@naver.com</a></p>
-<p>When reporting a bug, please include your device model, iOS version, app version and the stage number.</p>
+<p>When reporting a bug, please include your device model, iOS or Android version, app version and the stage number.</p>
 
 <h2>My purchase isn't unlocking chapters</h2>
-<p>Tap the gear (Settings &amp; info) at the top right of the stage list → the "All chapters" card → <b>Restore purchases</b>. Make sure you're signed in with the Apple Account you used to buy.</p>
+<p>Tap the gear (Settings &amp; info) at the top right of the stage list → the "All chapters" card → <b>Restore purchases</b>. Make sure you're signed in with the account you used to buy: your Apple Account on iPhone and iPad, or your Google account on Android.</p>
 
 <h2>Can my family use it?</h2>
-<p>Yes. The one-time purchase that unlocks chapters 21 and up supports Family Sharing. Family members in your sharing group can unlock it the same way with Restore purchases.</p>
+<p>On iPhone and iPad, yes. The one-time purchase that unlocks chapters 21 and up supports Family Sharing. Family members in your sharing group can unlock it the same way with Restore purchases.</p>
+<p>On Android, Google Play Family Library doesn't share in-app purchases, so the chapters unlock only on the Google account that made the purchase.</p>
 
-<h2>I'd like a refund</h2>
-<p>Payments and refunds are handled by Apple. You can request one at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.</p>
+<h2 id="en-refund">I'd like a refund</h2>
+<p>"Unlock all chapters", which unlocks chapters 21–400, is digital content delivered immediately upon purchase, so purchases are final. However, you can get a refund in the following cases:</p>
+<ul>
+<li>You paid, but chapter 21 and later did not unlock, and tapping <b>Restore purchases</b> does not fix it</li>
+<li>The same item was accidentally charged twice</li>
+<li>A purchase you didn't make (e.g. an unauthorized purchase by a family member)</li>
+<li>A refund is required by applicable law</li>
+</ul>
+<h3>iPhone and iPad</h3>
+<p>App Store payments and refunds are handled by Apple, so the developer can't issue refunds directly. Sign in with your Apple Account at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>, choose "Request a refund", and select your Cat Spot purchase. Apple decides whether to grant it.</p>
+<h3>Android</h3>
+<ul>
+<li><b>Within 48 hours of purchase</b>: find the order in your Google Play purchase history and request a refund there. Google decides whether to grant it.</li>
+<li><b>After 48 hours</b>: email <a href="mailto:zopandagom@naver.com">zopandagom@naver.com</a> with your Google Play order number (starts with GPA; it's in your purchase receipt email), the problem you experienced, and your device model and Android version. If your case matches the reasons above, we'll refund you through Google Play.</li>
+<li><b>Purchases you didn't make</b>: please report them to Google Play Help.</li>
+</ul>
+<p>Once refunded, chapters 21–400 will be locked again (on iPhone and iPad, also on family members' devices shared through Family Sharing). Your stars and progress stay on your device, so if you buy again, you can pick up where you left off. Cat Spot has no servers, and the developer does not store any payment information.</p>
 
 <h2>Will my progress move to a new device?</h2>
-<p>Progress is stored only on your device and is not synced to any server or iCloud. If you set up a new iPhone from a backup, your progress comes with it. Your purchase can always be restored with Restore purchases.</p>
+<p>Progress is stored only on your device and is not synced to any server or iCloud. If you set up a new iPhone from a backup, or set up a new Android device with your Google account backup or a device-to-device transfer, your progress comes with it. Your purchase can always be restored with Restore purchases.</p>
 
 <h2>There's no sound</h2>
-<p>The app is silent while your iPhone is in Silent Mode. Check that music and sound effects are on and the volume isn't zero in Settings &amp; info, and turn on "Play sound in silent mode" if you'd like.</p>
+<p>First, check that music and sound effects are on and the volume isn't zero in Settings &amp; info.</p>
+<p>On iPhone and iPad, the app is silent while Silent Mode is on. Turn on "Play sound in silent mode" if you'd like to hear it anyway. On Android, the app follows your device's media volume, so make sure the media volume isn't zero.</p>
 
 <h2>How do I replay the tutorial?</h2>
 <p>Tap <b>How to play</b> in Settings &amp; info.</p>
