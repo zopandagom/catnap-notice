@@ -12,7 +12,7 @@
 - 공개 레포라 올린 내용과 기록을 누구나 볼 수 있다. `startsAt` 을 미래로 둔 공지도 레포에서는 미리 보이므로 공개해도 될 때 올린다.
 - `main` 에는 PR 로만 들어간다. PR 마다 CI(`validate`)가 형식을 검사하고, 통과해야 머지할 수 있다. 머지 뒤 Pages 배포까지 몇 분 걸린다.
 - 로컬 검사: `python3 scripts/validate.py` (두 파일 모두. 파일을 주면 그 파일만, 이름이 `-android.json` 으로 끝나면 Android 규칙)
-- 같은 Pages 에 App Store Connect 에 넣는 개인정보 처리방침(`privacy.html`)과 지원 페이지(`support.html`)도 있다 (한국어·영어). 앱의 데이터 처리(받는 대상, 기기 안 저장)를 바꾸면 `privacy.html` 도 함께 고친다. 이 두 파일은 CI 가 검사하지 않는다.
+- 같은 Pages 에 App Store Connect·Play Console 에 넣는 개인정보 처리방침(`privacy.html`)과 지원 페이지(`support.html`)도 있다 (한국어·영어). 앱의 데이터 처리(받는 대상, 기기 안 저장)를 바꾸면 `privacy.html` 도 함께 고친다. 이 두 파일은 CI 가 검사하지 않는다.
 - 지원 페이지는 iOS·Android 공용이다(기기마다 다른 안내는 iPhone·iPad / Android 로 나눠 적는다). 환불 안내(`#ko-refund`·`#en-refund`)는 환불 정책(Android 레포 `docs/PRODUCT.md` §2 "환불 정책")과 맞춘다. Android 앱도 Play Console 에 이 페이지를 지원 주소로 넣는다.
 
 ## 앱이 공지를 고르는 방식
